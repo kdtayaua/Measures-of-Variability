@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📊 Data Explorers: Measures of Variation Game!</title>
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #FF416C 0%, #FF4B2B 100%);
+            --secondary-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            --blue-gradient: linear-gradient(135deg, #00c6ff 0%, #0072ff 100%);
+            --purple-gradient: linear-gradient(135deg, #7F00FF 0%, #E100FF 100%);
+            --panel-bg: rgba(255, 255, 255, 0.95);
+            --text-dark: #2d3748;
+            --accent-yellow: #FFD700;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Comic Sans MS', 'Chalkboard SE', 'Segoe UI', sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text-dark);
+            position: relative;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 15px;
+            color: #4a154b;
+            text-shadow: 1px 1px 0px #fff;
+        }
+
+        header h1 {
+            font-size: 2.3rem;
+            margin-bottom: 5px;
+        }
+
+        header p {
+            font-size: 1.05rem;
+            background: rgba(255,255,255,0.8);
+            padding: 6px 16px;
+            border-radius: 20px;
+            display: inline-block;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            width: 100%;
+            max-width: 950px;
+        }
+
+        /* Navigation Ribbon */
+        .top-navbar {
+            background: white;
+            padding: 10px;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: row;
+            gap: 8px;
+            overflow-x: auto;
+            white-space: nowrap;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+            border: 3px solid #ff9a9e;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .top-navbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .menu-btn {
+            background: #f0f2f5;
+            color: #4a5568;
+            border: none;
+            padding: 10px 14px;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border-bottom: 4px solid #cbd5e0;
+            flex: 0 0 auto;
+        }
+
+        .menu-btn:hover {
+            transform: translateY(-2px);
+            background: #e2e8f0;
+        }
+
+        .menu-btn.active {
+            background: var(--primary-gradient);
+            color: white;
+            border-bottom: 4px solid #b91c1c;
+            transform: scale(1.02);
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+
+        /* Cards */
+        .card {
+            background: var(--panel-bg);
+            border-radius: 25px;
+            padding: 22px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+            border: 4px solid white;
+        }
+
+        .slide {
+            display: none;
+            animation: fadeIn 0.4s ease-in-out forwards;
+        }
+
+        .slide.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .slide h2 {
+            margin-bottom: 12px;
+            font-size: 1.6rem;
+            padding-bottom: 5px;
+            color: #2b6cb0;
+            border-bottom: 3px dashed #cbd5e0;
+        }
+
+        .slide p, .slide li {
+            font-size: 1.05rem;
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+
+        .slide ul {
+            margin-left: 22px;
+            margin-bottom: 12px;
+        }
+
+        /* Math Rendering Box */
+        .formula-box {
+            background: linear-gradient(135deg, #e0f7fa, #b2ebf2);
+            border: 3px dashed #00acc1;
+            padding: 18px;
+            border-radius: 15px;
+            margin: 15px 0;
+            color: #006064;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            font-size: 1.4rem;
+            font-weight: bold;
+        }
+
+        .formula-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .math-fraction {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            padding: 0 6px;
+        }
+
+        .fraction-numerator {
+            border-bottom: 2.5px solid #006064;
+            padding-bottom: 3px;
+            width: 100%;
+        }
+
+        .fraction-denominator {
+            padding-top: 3px;
+            width: 100%;
+        }
+
+        .x-bar {
+            position: relative;
+            display: inline-block;
+            padding-right: 2px;
+        }
+        
+        .x-bar::before {
+            content: "";
+            position: absolute;
+            top: 2px;
+            left: 0;
+            right: 2px;
+            border-top: 2.5px solid currentColor;
+        }
+
+        .highlight {
+            background-color: #fff9c4;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: bold;
+            border: 1px dashed #fbc02d;
+        }
+
+        /* Practice Area Styling */
+        .practice-container {
+            border: 4px solid #4facfe;
+        }
+
+        .practice-container h2 {
+            color: #1a365d;
+            font-size: 1.5rem;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .score-badge {
+            background: var(--secondary-gradient);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.95rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .dataset-display {
+            background: #edf2f7;
+            padding: 12px;
+            border-radius: 12px;
+            font-size: 1.3rem;
+            text-align: center;
+            font-weight: bold;
+            letter-spacing: 2px;
+            color: #2d3748;
+            border: 2px solid #cbd5e0;
+            margin-bottom: 15px;
+        }
+
+        /* Tables and Row Expansions */
+        .table-responsive {
+            overflow-x: auto;
+            margin: 15px 0;
+            border-radius: 12px;
+            border: 2px solid #e2e8f0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            text-align: center;
+            font-size: 1rem;
+        }
+
+        th {
+            background: #4facfe;
+            color: white;
+            padding: 14px;
+            font-weight: bold;
+        }
+
+        td {
+            padding: 14px; 
+            border: 1px solid #e2e8f0;
+            font-weight: bold;
+            vertical-align: middle;
+        }
+
+        tr:nth-child(even) {
+            background: #f7fafc;
+        }
+
+        .sum-row {
+            background: #fff3cd !important;
+            border-top: 3px double #ffc107;
+        }
+        
+        .sum-row td {
+            padding: 24px 14px !important; 
+            font-size: 1.25rem;
+        }
+
+        .cell-input {
+            width: 110px; 
+            padding: 8px; 
+            border: 2px solid #cbd5e0;
+            border-radius: 6px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 1rem;
+        }
+
+        .sum-input {
+            width: 220px; 
+            border: 2px solid #ed8936;
+            background: #fffaf0;
+            padding: 10px;
+            font-size: 1.1rem;
+        }
+
+        .final-summary-zone {
+            background: #fffaf0;
+            border: 2px solid #feebc8;
+            padding: 15px;
+            border-radius: 15px;
+            margin-top: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .summary-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            flex-wrap: wrap;
+        }
+
+        .summary-input {
+            width: 110px;
+            padding: 8px;
+            border: 2px solid #f6ad55;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        /* Action elements */
+        .action-container {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-submit {
+            flex: 1;
+            background: var(--secondary-gradient);
+            color: white;
+            border: none;
+            padding: 14px;
+            font-size: 1.1rem;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: bold;
+            border-bottom: 4px solid #22c55e;
+        }
+
+        .btn-submit:hover { opacity: 0.95; transform: translateY(-1px); }
+
+        .btn-skip {
+            background: #edf2f7;
+            color: #4a5568;
+            border: none;
+            padding: 14px 20px;
+            font-size: 1rem;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: bold;
+            border-bottom: 4px solid #cbd5e0;
+        }
+
+        .feedback {
+            margin-top: 12px;
+            font-size: 1.15rem;
+            font-weight: bold;
+            min-height: 30px;
+            text-align: center;
+        }
+
+        .correct-msg { color: #38a169; }
+        .incorrect-msg { color: #e53e3e; }
+
+        /* Floating Calculator Styling */
+        #calc-widget {
+            position: absolute;
+            top: 120px;
+            right: 30px;
+            width: 240px;
+            background: #2d3748;
+            border-radius: 18px;
+            padding: 12px;
+            box-shadow: 0 12px 28px rgba(0,0,0,0.25);
+            z-index: 1000;
+            border: 3px solid #4facfe;
+        }
+
+        .calc-header {
+            color: #fff;
+            font-size: 0.85rem;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 8px;
+            cursor: move;
+            background: #1a202c;
+            padding: 4px;
+            border-radius: 6px;
+            user-select: none;
+        }
+
+        #calc-screen {
+            width: 100%;
+            height: 45px;
+            background: #edf2f7;
+            border: none;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            text-align: right;
+            padding: 8px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #1a202c;
+        }
+
+        .calc-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+        }
+
+        .calc-btn {
+            background: #4a5568;
+            color: white;
+            border: none;
+            padding: 10px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .calc-btn:active { background: #cbd5e0; color: #1a202c;}
+        .calc-btn.op { background: #ed8936; }
+        .calc-btn.clear { background: #e53e3e; }
+        .calc-btn.eq { background: #38a169; grid-column: span 2; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>📊 Data Explorers 🚀</h1>
+        <p>Mastering Measures of Variation & Statistics!</p>
+    </header>
+
+    <div class="game-container">
+        <nav class="top-navbar">
+            <button class="menu-btn active" onclick="switchTab('what-is')">💡 What is Variation?</button>
+            <button class="menu-btn" onclick="switchTab('why-use')">❓ Why Use It?</button>
+            <button class="menu-btn" onclick="switchTab('range')">📏 Range</button>
+            <button class="menu-btn" onclick="switchTab('mad')">📉 M.A.D.</button>
+            <button class="menu-btn" onclick="switchTab('variance')">🧬 Variance</button>
+            <button class="menu-btn" onclick="switchTab('std-dev')">⚡ Standard Deviation</button>
+        </nav>
+
+        <main class="main-content">
+            <section class="card text-card">
+                
+                <div id="what-is" class="slide active">
+                    <h2>What are Measures of Variation?</h2>
+                    <p>In data diagnostics, finding the center (like the mean or median) tells only half the mathematical story! <strong>Measures of Variation</strong> measure how spread out, scattered, or clustered data points are from each other.</p>
+                </div>
+
+                <div id="why-use" class="slide">
+                    <h2>Why Do We Use Variability?</h2>
+                    <p>Imagine two different basketball teams with the exact same average score of 80 points:</p>
+                    <ul>
+                        <li>🏀 <strong>Team A:</strong> Scores 80, 80, 80, 80 (Perfect consistency!)</li>
+                        <li>🏀 <strong>Team B:</strong> Scores 40, 120, 50, 110 (Wild, chaotic jumps!)</li>
+                    </ul>
+                    <p>Without checking variation indicators, we would completely miss that Team A is entirely predictable while Team B is completely erratic.</p>
+                </div>
+
+                <div id="range" class="slide">
+                    <h2>The Range Indicator</h2>
+                    <p>The easiest, fastest check of variability inside data sets is the <strong>Range</strong>.</p>
+                    <div class="formula-box">
+                        Range = Maximum Value − Minimum Value
+                    </div>
+                </div>
+
+                <div id="mad" class="slide">
+                    <h2>Mean Absolute Deviation (M.A.D.)</h2>
+                    <p>The <strong>Mean Absolute Deviation</strong> determines the average distance of every observed metric from the computed group dataset Mean (<span class="highlight"><span class="x-bar">x</span></span>).</p>
+                    <div class="formula-box">
+                        <div class="formula-row">
+                            <span>MAD = </span>
+                            <div class="math-fraction">
+                                <span class="fraction-numerator">Σ|x − <span class="x-bar">x</span>|</span>
+                                <span class="fraction-denominator">n</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="variance" class="slide">
+                    <h2>Variance (s²)</h2>
+                    <p>Instead of absolute value operators, algebraic models often eliminate negative values by squaring difference values. <strong>Variance</strong> averages squared deviations across sample parameters ($n - 1$).</p>
+                    <div class="formula-box">
+                        <div class="formula-row">
+                            <span>s² = </span>
+                            <div class="math-fraction">
+                                <span class="fraction-numerator">Σ(x − <span class="x-bar">x</span>)²</span>
+                                <span class="fraction-denominator">n − 1</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="std-dev" class="slide">
+                    <h2>Standard Deviation (s)</h2>
+                    <p>To fix the squared units issue in variance, we calculate the <strong>Standard Deviation</strong> by finding the principal square root of the final variance structure.</p>
+                    <div class="formula-box">
+                        <div class="formula-row">
+                            <span>Standard Deviation (s) = √Variance</span>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+
+            <section class="card practice-container">
+                <h2>
+                    🎯 Interactive Practice Zone
+                    <span class="score-badge" id="score-display">Score: 0</span>
+                </h2>
+
+                <p style="margin-bottom: 12px; font-size: 0.95rem; color:#4a5568;">
+                    💡 <em>Round values to 2 decimal places. Drop trailing zeros if the hundredths place is 0 (e.g., 4.5 is fine). Don't forget to fill out the <strong>Σ (Sum)</strong> block!</em>
+                </p>
+
+                <div class="dataset-display" id="data-pool-box">
+                    Loading Data Set...
+                </div>
+
+                <div id="workspace-injection-zone"></div>
+
+                <div class="action-container">
+                    <button class="btn-skip" onclick="generateNewChallenge()">🔄 New Puzzle</button>
+                    <button class="btn-submit" onclick="validateUserAnswers()">Submit Check</button>
+                </div>
+
+                <div class="feedback" id="feedback-prompt"></div>
+            </section>
+        </main>
+    </div>
+
+    <div id="calc-widget">
+        <div class="calc-header" id="calc-drag-handle">💬 Drag Me Calculator 🧮</div>
+        <input type="text" id="calc-screen" readonly value="">
+        <div class="calc-grid">
+            <button class="calc-btn clear" onclick="clearCalc()">C</button>
+            <button class="calc-btn op" onclick="pressCalc('(')">(</button>
+            <button class="calc-btn op" onclick="pressCalc(')')">)</button>
+            <button class="calc-btn op" onclick="pressCalc('/')">÷</button>
+            
+            <button class="calc-btn" onclick="pressCalc('7')">7</button>
+            <button class="calc-btn" onclick="pressCalc('8')">8</button>
+            <button class="calc-btn" onclick="pressCalc('9')">9</button>
+            <button class="calc-btn op" onclick="pressCalc('*')">×</button>
+            
+            <button class="calc-btn" onclick="pressCalc('4')">4</button>
+            <button class="calc-btn" onclick="pressCalc('5')">5</button>
+            <button class="calc-btn" onclick="pressCalc('6')">6</button>
+            <button class="calc-btn op" onclick="pressCalc('-')">−</button>
+            
+            <button class="calc-btn" onclick="pressCalc('1')">1</button>
+            <button class="calc-btn" onclick="pressCalc('2')">2</button>
+            <button class="calc-btn" onclick="pressCalc('3')">3</button>
+            <button class="calc-btn op" onclick="pressCalc('+')">+</button>
+            
+            <button class="calc-btn" onclick="pressCalc('0')">0</button>
+            <button class="calc-btn" onclick="pressCalc('.')">.</button>
+            <button class="calc-btn op" onclick="specialCalc('sqrt')">√</button>
+            <button class="calc-btn op" onclick="specialCalc('sqr')">x²</button>
+            
+            <button class="calc-btn eq" onclick="solveCalc()">=</button>
+        </div>
+    </div>
+
+    <script>
+        let score = 0;
+        let currentProblemType = 0; 
+        let currentDataset = [];
+        let computedMean = 0;
+        
+        let answerKey = {
+            tableRows: [], 
+            finalOutputs: {} 
+        };
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.slide').forEach(s => s.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+
+            document.querySelectorAll('.menu-btn').forEach(b => b.classList.remove('active'));
+            if(event) event.currentTarget.classList.add('active');
+        }
+
+        function generateNewChallenge() {
+            document.getElementById("feedback-prompt").innerHTML = "";
+            
+            let datasetSize = Math.floor(Math.random() * 4) + 4; 
+            currentDataset = [];
+            for(let i=0; i<datasetSize; i++) {
+                currentDataset.push(Math.floor(Math.random() * 15) + 2);
+            }
+
+            let sum = currentDataset.reduce((a,b) => a + b, 0);
+            computedMean = Math.round((sum / datasetSize) * 100) / 100;
+
+            currentProblemType = Math.floor(Math.random() * 3);
+            buildChallengeLayout();
+        }
+
+        function cleanRound(num) {
+            return Math.round(num * 100) / 100;
+        }
+
+        function buildChallengeLayout() {
+            const displayBox = document.getElementById("data-pool-box");
+            const injectionZone = document.getElementById("workspace-injection-zone");
+            
+            displayBox.innerText = "Data Set: { " + currentDataset.join(", ") + " }";
+            injectionZone.innerHTML = "";
+            
+            answerKey.tableRows = [];
+            answerKey.finalOutputs = {};
+
+            if (currentProblemType === 0) {
+                let maxVal = Math.max(...currentDataset);
+                let minVal = Math.min(...currentDataset);
+                answerKey.finalOutputs.range = cleanRound(maxVal - minVal);
+
+                injectionZone.innerHTML = `
+                    <div class="final-summary-zone">
+                        <p style="font-weight:bold; color:#2b6cb0; margin-bottom:5px;">Calculate the Range directly from this dataset:</p>
+                        <div class="summary-row">
+                            <label>Dataset Range:</label>
+                            <input type="text" id="final-range" class="summary-input" placeholder="Value" autocomplete="off">
+                        </div>
+                    </div>
+                `;
+            } 
+            else if (currentProblemType === 1) {
+                let runningAbsoluteSum = 0;
+
+                let tableHtml = `
+                    <p style="font-weight:bold; margin-bottom:8px; color:#2b6cb0;">Complete the steps below to find the M.A.D. (Mean <span class="x-bar">x</span> = ${computedMean})</p>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Data Value (x)</th>
+                                    <th>x − <span class="x-bar">x</span></th>
+                                    <th>|x − <span class="x-bar">x</span>|</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                `;
+
+                currentDataset.forEach((val, idx) => {
+                    let diff = cleanRound(val - computedMean);
+                    let absDiff = cleanRound(Math.abs(diff));
+                    runningAbsoluteSum += absDiff;
+
+                    answerKey.tableRows.push({ diff: diff, absDiff: absDiff });
+
+                    tableHtml += `
+                        <tr>
+                            <td>${val}</td>
+                            <td><input type="text" id="row-diff-${idx}" class="cell-input" autocomplete="off"></td>
+                            <td><input type="text" id="row-abs-${idx}" class="cell-input" autocomplete="off"></td>
+                        </tr>
+                    `;
+                });
+
+                answerKey.finalOutputs.summedTotal = cleanRound(runningAbsoluteSum);
+                let calculatedMad = cleanRound(runningAbsoluteSum / currentDataset.length);
+                answerKey.finalOutputs.mad = calculatedMad;
+
+                tableHtml += `
+                        <tr class="sum-row">
+                            <td><strong>Σ</strong></td>
+                            <td>--</td>
+                            <td><input type="text" id="table-sigma-sum" class="cell-input sum-input" placeholder="Σ|x - x̄|" autocomplete="off"></td>
+                        </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="final-summary-zone">
+                        <div class="summary-row">
+                            <label>Final Mean Absolute Deviation (M.A.D.):</label>
+                            <input type="text" id="final-mad" class="summary-input" placeholder="M.A.D." autocomplete="off">
+                        </div>
+                    </div>
+                `;
+                injectionZone.innerHTML = tableHtml;
+            } 
+            else if (currentProblemType === 2) {
+                let runningSquaredSum = 0;
+
+                let tableHtml = `
+                    <p style="font-weight:bold; margin-bottom:8px; color:#2b6cb0;">Complete the steps below to solve for Variance and Standard Deviation (Mean <span class="x-bar">x</span> = ${computedMean})</p>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Data Value (x)</th>
+                                    <th>x − <span class="x-bar">x</span></th>
+                                    <th>(x − <span class="x-bar">x</span>)²</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                `;
+
+                currentDataset.forEach((val, idx) => {
+                    let diff = cleanRound(val - computedMean);
+                    let sqDiff = cleanRound(diff * diff);
+                    runningSquaredSum += sqDiff;
+
+                    answerKey.tableRows.push({ diff: diff, sqDiff: sqDiff });
+
+                    tableHtml += `
+                        <tr>
+                            <td>${val}</td>
+                            <td><input type="text" id="row-diff-${idx}" class="cell-input" autocomplete="off"></td>
+                            <td><input type="text" id="row-sq-${idx}" class="cell-input" autocomplete="off"></td>
+                        </tr>
+                    `;
+                });
+
+                let sampleDf = currentDataset.length - 1;
+                answerKey.finalOutputs.summedTotal = cleanRound(runningSquaredSum);
+                
+                let calculatedVariance = cleanRound(runningSquaredSum / sampleDf);
+                let calculatedStdDev = cleanRound(Math.sqrt(calculatedVariance));
+
+                answerKey.finalOutputs.variance = calculatedVariance;
+                answerKey.finalOutputs.stdDev = calculatedStdDev;
+
+                tableHtml += `
+                        <tr class="sum-row">
+                            <td><strong>Σ</strong></td>
+                            <td>--</td>
+                            <td><input type="text" id="table-sigma-sum" class="cell-input sum-input" placeholder="Σ(x - x̄)²" autocomplete="off"></td>
+                        </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="final-summary-zone">
+                        <div class="summary-row">
+                            <label>Variance (s²):</label>
+                            <input type="text" id="final-variance" class="summary-input" placeholder="s²" autocomplete="off">
+                        </div>
+                        <div class="summary-row">
+                            <label>Standard Deviation (s):</label>
+                            <input type="text" id="final-stddev" class="summary-input" placeholder="s" autocomplete="off">
+                        </div>
+                    </div>
+                `;
+                injectionZone.innerHTML = tableHtml;
+            }
+        }
+
+        function matchInput(userVal, targetVal) {
+            let parsed = parseFloat(userVal.trim());
+            if (isNaN(parsed)) return false;
+            return Math.abs(parsed - targetVal) <= 0.02;
+        }
+
+        function validateUserAnswers() {
+            const feedback = document.getElementById("feedback-prompt");
+            let isEverythingCorrect = true;
+
+            if (currentProblemType === 0) {
+                let userRange = document.getElementById("final-range").value;
+                if (!matchInput(userRange, answerKey.finalOutputs.range)) {
+                    isEverythingCorrect = false;
+                }
+            } 
+            else if (currentProblemType === 1) {
+                for(let i=0; i<currentDataset.length; i++) {
+                    let uDiff = document.getElementById(`row-diff-${i}`).value;
+                    let uAbs = document.getElementById(`row-abs-${i}`).value;
+                    
+                    if(!matchInput(uDiff, answerKey.tableRows[i].diff) || !matchInput(uAbs, answerKey.tableRows[i].absDiff)) {
+                        isEverythingCorrect = false;
+                    }
+                }
+                let uSigma = document.getElementById("table-sigma-sum").value;
+                if(!matchInput(uSigma, answerKey.finalOutputs.summedTotal)) {
+                    isEverythingCorrect = false;
+                }
+                let uMad = document.getElementById("final-mad").value;
+                if(!matchInput(uMad, answerKey.finalOutputs.mad)) {
+                    isEverythingCorrect = false;
+                }
+            } 
+            else if (currentProblemType === 2) {
+                for(let i=0; i<currentDataset.length; i++) {
+                    let uDiff = document.getElementById(`row-diff-${i}`).value;
+                    let uSq = document.getElementById(`row-sq-${i}`).value;
+                    
+                    if(!matchInput(uDiff, answerKey.tableRows[i].diff) || !matchInput(uSq, answerKey.tableRows[i].sqDiff)) {
+                        isEverythingCorrect = false;
+                    }
+                }
+                let uSigma = document.getElementById("table-sigma-sum").value;
+                if(!matchInput(uSigma, answerKey.finalOutputs.summedTotal)) {
+                    isEverythingCorrect = false;
+                }
+                let uVar = document.getElementById("final-variance").value;
+                let uStd = document.getElementById("final-stddev").value;
+                if(!matchInput(uVar, answerKey.finalOutputs.variance) || !matchInput(uStd, answerKey.finalOutputs.stdDev)) {
+                    isEverythingCorrect = false;
+                }
+            }
+
+            if(isEverythingCorrect) {
+                feedback.innerHTML = "<span class='correct-msg'>🎉 Outstanding! Your computations match perfectly! +10 Points</span>";
+                score += 10;
+                document.getElementById("score-display").innerText = "Score: " + score;
+                setTimeout(generateNewChallenge, 2200);
+            } else {
+                feedback.innerHTML = "<span class='incorrect-msg'>❌ Double check your calculation pathways, signs, sums, or rounding limits! Keep trying!</span>";
+            }
+        }
+
+        /* Calculator Logic Functions */
+        const calcScreen = document.getElementById('calc-screen');
+        
+        function pressCalc(val) {
+            calcScreen.value += val;
+        }
+        
+        function clearCalc() {
+            calcScreen.value = "";
+        }
+        
+        function solveCalc() {
+            try {
+                let result = eval(calcScreen.value);
+                calcScreen.value = cleanRound(result);
+            } catch (err) {
+                calcScreen.value = "Error";
+            }
+        }
+
+        function specialCalc(type) {
+            try {
+                let currentVal = eval(calcScreen.value);
+                if (isNaN(currentVal) || currentVal === undefined) return;
+                
+                if (type === 'sqrt') {
+                    calcScreen.value = cleanRound(Math.sqrt(currentVal));
+                } else if (type === 'sqr') {
+                    calcScreen.value = cleanRound(currentVal * currentVal);
+                }
+            } catch(e) {
+                calcScreen.value = "Error";
+            }
+        }
+
+        /* Drag and Drop Setup */
+        const dragItem = document.getElementById("calc-widget");
+        const dragHandle = document.getElementById("calc-drag-handle");
+
+        let active = false;
+        let currentX, currentY, initialX, initialY;
+        let xOffset = 0, yOffset = 0;
+
+        document.addEventListener("touchstart", dragStart, false);
+        document.addEventListener("touchend", dragEnd, false);
+        document.addEventListener("mousemove", drag, false);
+        document.addEventListener("touchmove", drag, false);
+        document.addEventListener("mousedown", dragStart, false);
+        document.addEventListener("mouseup", dragEnd, false);
+
+        function dragStart(e) {
+            let target = e.target;
+            if (target === dragHandle) {
+                if (e.type === "touchstart") {
+                    initialX = e.touches[0].clientX - xOffset;
+                    initialY = e.touches[0].clientY - yOffset;
+                } else {
+                    initialX = e.clientX - xOffset;
+                    initialY = e.clientY - yOffset;
+                }
+                active = true;
+            }
+        }
+
+        function dragEnd() {
+            initialX = currentX;
+            initialY = currentY;
+            active = false;
+        }
+
+        function drag(e) {
+            if (active) {
+                e.preventDefault();
+                if (e.type === "touchmove") {
+                    currentX = e.touches[0].clientX - initialX;
+                    currentY = e.touches[0].clientY - initialY;
+                } else {
+                    currentX = e.clientX - initialX;
+                    currentY = e.clientY - initialY;
+                }
+                xOffset = currentX;
+                yOffset = currentY;
+                setTranslate(currentX, currentY, dragItem);
+            }
+        }
+
+        function setTranslate(xPos, yPos, el) {
+            el.style.transform = "translate3d(" + xPos + "px, " + yPos + "px, 0)";
+        }
+
+        window.onload = () => {
+            generateNewChallenge();
+        };
+    </script>
+</body>
+</html>
